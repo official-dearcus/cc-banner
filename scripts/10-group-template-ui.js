@@ -145,7 +145,7 @@
           seller: state.seller || g.seller || "",
           copy: g.copy || "",
           copyBold: g.copyBold || "",
-          series: g.series || g.seriesTitle || "",
+          series: sheetOptionTitle(g, state.tpl),
           rows: (g.rows || []).map((r) =>
             mkRow({ ...r, thumb: null, thumbSrc: "" }),
           ),
@@ -290,18 +290,15 @@
         }
         $("#copy").value = state.copy;
         $("#copyBold").value = state.copyBold;
-        state.series =
-          state.tpl === "02"
-            ? g.optionTitleEn || g.series || ""
-            : g.seriesTitle || g.series || "";
+        state.series = sheetOptionTitle(g, state.tpl);
         /* 자리표시는 숫자로 채워 보여준다 (state 는 시트 원문 그대로) */
         $("#t1").value = heroT1();
         $("#t2").value = heroT2();
         $("#series").value = state.series;
         const lab = $("#seriesLabel");
-        if (lab)
-          lab.textContent =
-            state.tpl === "02" ? "옵션 제목 (영문)" : "시리즈 제목 (한글)";
+        /* 템플릿에 따라 "옵션 제목 (영문)" / "시리즈 제목 (한글)" 로 바뀌던 이름을 하나로.
+           배너에서 같은 자리(옵션 섹션 맨 위 제목)에 찍히는 같은 칸이다. */
+        if (lab) lab.textContent = "옵션 섹션 제목";
         // 누볼라 계열: 안내 문구·사이즈 이미지는 템플릿마다 다르므로 전환 시 다시 반영
         if (nvIsOn()) {
           state.notice =

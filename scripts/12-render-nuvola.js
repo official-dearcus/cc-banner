@@ -315,14 +315,42 @@
         return (k && th[k]) || th.accent;
       }
       function nvCfg() { return NV_TPL[state.tpl] || NV_TPL["01"]; }
-      /* 섹션 제목: 템플릿별(TemplateMaster) → 그룹 공통 → 폴백 */
+      /* 옵션 섹션 제목의 시트 값: TemplateMaster.optionTitle(템플릿별) →
+         ProductMaster 의 optionTitleEn(02) / seriesTitle(01·03).
+         편집 칸(#series)의 처음 값이자, 칸을 비웠을 때 돌아가는 값이다. */
+      function sheetOptionTitle(g, tpl) {
+        g = g || {};
+        return (
+          (g.optionTitleByTpl && g.optionTitleByTpl[tpl]) ||
+          (tpl === "02" ? g.optionTitleEn : g.seriesTitle) ||
+          g.series || g.seriesTitle || ""
+        );
+      }
+      /* 섹션 제목.
+         옵션: 편집 칸에 적은 값(state.series)이 먼저다 (신고 2026-12-01).
+           예전에는 TemplateMaster.optionTitle 이 있으면 무조건 그 값이라, 데이터 탭에서
+           제목을 고쳐도 배너가 안 바뀌었다. 칸의 처음 값은 ProductMaster 값이어서
+           화면에 찍힌 제목과 칸에 보이는 글자가 서로 다르기도 했다.
+           이제 칸은 "지금 배너에 찍힌 제목"으로 채워지고, 고치면 그대로 찍힌다.
+           칸을 비우면 시트 값으로 돌아간다.
+         컬러: 템플릿별(TemplateMaster) → 그룹 공통 → 폴백 (그대로) */
       function nvTitle(kind) {
         const g = nvG();
-        const byTpl = kind === "option" ? g.optionTitleByTpl : g.colorTitleByTpl;
+        if (kind === "option") {
+          const typed = (state.series || "").trim();
+          /* 예전 생성 이력·저장된 행사에는 칸의 옛 처음 값(ProductMaster 의 seriesTitle ·
+             optionTitleEn)이 그대로 들어 있다. 그건 고친 값이 아니다 → 시트 순서대로 읽는다.
+             (TemplateMaster 가 ProductMaster 보다 먼저라는 정한 순서는 그대로다) */
+          const old = [g.seriesTitle, g.optionTitleEn, g.series].some(
+            (v) => v && String(v).trim() === typed,
+          );
+          return (!old && typed) || sheetOptionTitle(g, state.tpl);
+        }
+        const byTpl = g.colorTitleByTpl;
         return (
           (byTpl && byTpl[state.tpl]) ||
-          (kind === "option" ? state.series || g.seriesTitle : g.colorTitle) ||
-          (kind === "option" ? "" : `${g.label || ""} 컬러 안내`)
+          g.colorTitle ||
+          `${g.label || ""} 컬러 안내`
         );
       }
       /* 신형(누볼라) 렌더러를 쓸 조건.
