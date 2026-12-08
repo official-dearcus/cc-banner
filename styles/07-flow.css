@@ -282,3 +282,65 @@
         /* 배율 막대가 높아진 만큼(16 → 30) — 미리보기 아래 끝이 창 밖으로 안 나가게 */
         max-height: calc(100vh - 215px);
       }
+
+      /* ── 사진 위치·크기 조정 (35-image-adjust) ── */
+      #imgAdjBox {
+        position: fixed;
+        z-index: 40;
+        pointer-events: none;
+        box-sizing: border-box;
+        border: 2px solid var(--accent);
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.9);
+      }
+      #imgAdjBar {
+        position: fixed;
+        z-index: 41;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      #imgAdjBar .t {
+        padding: 0 6px 0 8px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      #imgAdjBar .v {
+        min-width: 42px;
+        text-align: center;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      #imgAdjBar button {
+        font: inherit;
+        font-weight: 600;
+        height: 26px;
+        min-width: 26px;
+        padding: 0 8px;
+        color: var(--ink);
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      #imgAdjBar button:hover:not(:disabled) {
+        border-color: var(--accent);
+      }
+      #imgAdjBar button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      #imgAdjBar[hidden],
+      #imgAdjBox[hidden] {
+        display: none;
+      }
+      #imgAdjBar .h {
+        padding: 0 8px 0 4px;
+        color: var(--ink-soft);
+      }

@@ -98,6 +98,10 @@
           dx = x;
           dy = y - (dh - h) / 2;
         }
+        /* 손으로 고친 값이 있으면 그 값대로 (35-image-adjust). 없으면 전과 같은 자리다.
+           히어로처럼 "고칠 수 있는 사진"은 그려진 자리도 여기서 기억된다. */
+        if (typeof imgAdjTarget === "function" && imgAdjTarget(img))
+          return imgAdjDraw(ctx, img, x, y, w, h, dw, dh);
         ctx.drawImage(img, dx, dy, dw, dh);
       }
       /* 제품 썸네일 전용 — 시트 이미지 표준 규격(960×1020) 비율로 항상 동일한 크기로 그린다.
@@ -131,7 +135,10 @@
         ctx.beginPath();
         ctx.rect(bx, by, bw, bh);
         ctx.clip();
-        ctx.drawImage(img, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
+        /* 손으로 고친 값이 있으면 그 값대로 (35-image-adjust). 없으면 전과 같은 자리다. */
+        if (typeof imgAdjTarget === "function" && imgAdjTarget(img))
+          imgAdjDraw(ctx, img, bx, by, bw, bh, dw, dh);
+        else ctx.drawImage(img, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
         ctx.restore();
       }
       const COLOR_RATIO = 240 / 440; // 색상 칩 이미지 규격
