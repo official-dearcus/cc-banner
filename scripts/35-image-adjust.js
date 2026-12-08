@@ -11,6 +11,7 @@
             · 이벤트 사진 (상세 이벤트 섹션의 경품 · 피드 이벤트 장 · 써볼래요)   ← 2026-12-08 추가
             · 03 갤러리 사진
    어떻게   사진을 누르면 선택된다(보라 테두리 + 작은 막대).
+            · Shift+누르기  여러 장 선택(다시 누르면 빠진다). 끌기·크기·원래대로가 전부에 적용된다
             · 끌기        위치 이동 (Shift 를 누른 채 끌면 가로나 세로 한 방향으로만)
             · [−] [+]     크기 50~300% (선택한 채로 사진 위에서 휠을 굴려도 된다)
                           100% 아래로 줄이면 칸에 빈 자리가 생긴다 — 칸의 바탕색이 보인다.
@@ -36,7 +37,9 @@
       const IMG_ADJ = { zMin: 0.5, zMax: 3, zStep: 0.1 };
       const IMG_HITS = new WeakMap(); // canvas → { task, list:[{key,x,y,w,h,ox,oy}] } (캔버스 픽셀 기준)
       let IMG_TASK = 0;
-      let IMG_SEL = null; // { where:"detail"|"thumb"|"feed", idx, key, n } — n: 같은 사진이 한 캔버스에 여러 번일 때 몇 번째
+      /* 선택 — 여러 장일 수 있다(Shift+누르기). 모두 같은 캔버스 안의 것이다.
+         { where:"detail"|"thumb"|"feed", idx, key, n } — n: 같은 열쇠가 한 캔버스에 여러 번일 때 몇 번째 */
+      let IMG_SEL = [];
       let IMG_DRAG = null;
 
       /* 사진의 열쇠 — 주소가 있으면 주소, 없으면(올린 사진을 캔버스로 들고 있는 경우 등) 번호 */
@@ -121,11 +124,12 @@
         return null;
       }
       function imgSelCanvas() {
-        if (!IMG_SEL) return null;
-        if (IMG_SEL.where === "detail") return document.getElementById("preview");
-        if (IMG_SEL.where === "thumb") return document.getElementById("thumbCanvas");
+        const s = IMG_SEL[0];
+        if (!s) return null;
+        if (s.where === "detail") return document.getElementById("preview");
+        if (s.where === "thumb") return document.getElementById("thumbCanvas");
         const p = document.getElementById("feedScroll");
-        return (p && p.children[IMG_SEL.idx]) || null;
+        return (p && p.children[s.idx]) || null;
       }
       function imgHitAt(c, e) {
         const rec = IMG_HITS.get(c);
@@ -143,117 +147,134 @@
         }
         return null;
       }
-      function imgSelBox() {
+      /* 선택 하나가 지금 그려져 있는 자리 */
+      function imgSelBox(s) {
         const c = imgSelCanvas();
-        if (!c || !c.offsetParent) return null;
+        if (!s || !c || !c.offsetParent) return null;
         const rec = IMG_HITS.get(c);
-        const same = rec ? rec.list.filter((x) => x.key === IMG_SEL.key) : [];
-        const b = same[IMG_SEL.n] || same[0];
+        const same = rec ? rec.list.filter((x) => x.key === s.key) : [];
+        const b = same[s.n] || same[0];
         return b ? { c, b } : null;
       }
-      function imgSelTarget() {
-        if (!IMG_SEL) return null;
-        const k = IMG_SEL.key,
-          m = imgAdjMap();
-        return {
-          get: () => m[k] || null,
-          set: (a) => {
-            if (a) m[k] = a;
-            else delete m[k];
-          },
-        };
+      function imgAdjGet(s) {
+        return imgAdjMap()[s.key] || null;
       }
-      function imgSetAdj(patch) {
-        const t = imgSelTarget();
-        if (!t) return;
-        const a = { x: 0, y: 0, z: 1, ...(t.get() || {}), ...patch };
+      function imgAdjPut(s, patch) {
+        const m = imgAdjMap();
+        const a = { x: 0, y: 0, z: 1, ...(m[s.key] || {}), ...patch };
         a.z = Math.round(Math.max(IMG_ADJ.zMin, Math.min(IMG_ADJ.zMax, a.z)) * 100) / 100;
         a.x = Math.max(-1, Math.min(1, a.x));
         a.y = Math.max(-1, Math.min(1, a.y));
-        t.set(a.x || a.y || a.z !== 1 ? a : null);
+        if (a.x || a.y || a.z !== 1) m[s.key] = a;
+        else delete m[s.key];
+      }
+      /* 선택한 것 전부에 — fn(선택) 이 바꿀 값을 돌려준다 */
+      function imgSetAll(fn) {
+        IMG_SEL.forEach((s) => imgAdjPut(s, fn(s)));
         draw();
       }
+      function imgSelHas(w, hit) {
+        return IMG_SEL.findIndex(
+          (s) => s.where === w.where && s.idx === w.idx && s.key === hit.box.key && s.n === hit.n,
+        );
+      }
       function imgDeselect() {
-        IMG_SEL = null;
+        IMG_SEL = [];
         IMG_DRAG = null;
         imgOverlaySync();
       }
 
-      /* 선택 테두리 + 막대 (position: fixed, 프레임마다 자리를 맞춘다) */
+      /* 선택 테두리(장마다 하나) + 막대 (position: fixed, 프레임마다 자리를 맞춘다) */
       let IMG_UI = null;
       function imgOverlay() {
         if (IMG_UI) return IMG_UI;
-        const box = document.createElement("div");
-        box.id = "imgAdjBox";
-        box.hidden = true;
         const bar = document.createElement("div");
         bar.id = "imgAdjBar";
         bar.hidden = true;
         bar.innerHTML =
-          `<span class="t">사진</span>` +
+          `<span class="t" id="imgAdjTitle">사진</span>` +
           `<button type="button" data-a="out" title="작게" aria-label="작게">−</button>` +
           `<span class="v" id="imgAdjVal">100%</span>` +
           `<button type="button" data-a="in" title="크게" aria-label="크게">+</button>` +
           `<button type="button" data-a="reset" title="기본 배치로">원래대로</button>` +
           `<button type="button" data-a="close" title="선택 해제 (Esc)" aria-label="선택 해제">✕</button>` +
           `<span class="h" id="imgAdjHint"></span>`;
-        document.body.append(box, bar);
+        document.body.append(bar);
         bar.addEventListener("pointerdown", (e) => e.stopPropagation());
         bar.addEventListener("click", (e) => {
           const a = e.target.dataset && e.target.dataset.a;
           if (!a) return;
-          const t = imgSelTarget();
-          const z = ((t && t.get()) || {}).z || 1;
-          if (a === "in") imgSetAdj({ z: z + IMG_ADJ.zStep });
-          else if (a === "out") imgSetAdj({ z: z - IMG_ADJ.zStep });
-          else if (a === "reset") imgSetAdj({ x: 0, y: 0, z: 1 });
+          const zOf = (s) => (imgAdjGet(s) || {}).z || 1;
+          if (a === "in") imgSetAll((s) => ({ z: zOf(s) + IMG_ADJ.zStep }));
+          else if (a === "out") imgSetAll((s) => ({ z: zOf(s) - IMG_ADJ.zStep }));
+          else if (a === "reset") imgSetAll(() => ({ x: 0, y: 0, z: 1 }));
           else if (a === "close") imgDeselect();
         });
-        return (IMG_UI = { box, bar });
+        return (IMG_UI = { bar, boxes: [] });
       }
       function imgOverlaySync() {
-        const { box, bar } = imgOverlay();
-        const s = IMG_SEL && imgSelBox();
-        if (!s) {
-          box.hidden = bar.hidden = true;
+        const ui = imgOverlay();
+        const shown = [];
+        let sr = null;
+        IMG_SEL.forEach((sel) => {
+          const s = imgSelBox(sel);
+          if (!s) return;
+          const r = s.c.getBoundingClientRect();
+          const k = r.width / s.c.width;
+          /* 미리보기 칸(스크롤 영역) 밖으로 나간 부분은 가린다 */
+          const st = s.c.closest(".stage") || s.c.parentElement;
+          sr = st.getBoundingClientRect();
+          const x1 = r.left + s.b.x * k, y1 = r.top + s.b.y * k;
+          const cx1 = Math.max(x1, sr.left), cy1 = Math.max(y1, sr.top);
+          const cx2 = Math.min(x1 + s.b.w * k, sr.right), cy2 = Math.min(y1 + s.b.h * k, sr.bottom);
+          if (cx2 - cx1 < 8 || cy2 - cy1 < 8) return;
+          shown.push({ sel, b: s.b, x: cx1, y: cy1, w: cx2 - cx1, h: cy2 - cy1 });
+        });
+        while (ui.boxes.length < shown.length) {
+          const d = document.createElement("div");
+          d.className = "imgAdjBox";
+          document.body.append(d);
+          ui.boxes.push(d);
+        }
+        ui.boxes.forEach((d, i) => {
+          const o = shown[i];
+          d.hidden = !o;
+          if (o) d.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`;
+        });
+        const bar = ui.bar;
+        if (!shown.length) {
+          bar.hidden = true;
           return;
         }
-        const r = s.c.getBoundingClientRect();
-        const k = r.width / s.c.width;
-        /* 미리보기 칸(스크롤 영역) 밖으로 나간 부분은 가린다 */
-        const st = s.c.closest(".stage") || s.c.parentElement;
-        const sr = st.getBoundingClientRect();
-        let x1 = r.left + s.b.x * k, y1 = r.top + s.b.y * k;
-        let x2 = x1 + s.b.w * k, y2 = y1 + s.b.h * k;
-        const cx1 = Math.max(x1, sr.left), cy1 = Math.max(y1, sr.top);
-        const cx2 = Math.min(x2, sr.right), cy2 = Math.min(y2, sr.bottom);
-        if (cx2 - cx1 < 8 || cy2 - cy1 < 8) {
-          box.hidden = bar.hidden = true;
-          return;
-        }
-        box.hidden = bar.hidden = false;
-        box.style.cssText = `left:${cx1}px;top:${cy1}px;width:${cx2 - cx1}px;height:${cy2 - cy1}px`;
-        const t = imgSelTarget();
-        const a = (t && t.get()) || { z: 1 };
-        document.getElementById("imgAdjVal").textContent = Math.round((a.z || 1) * 100) + "%";
-        bar.querySelector('[data-a="out"]').disabled = (a.z || 1) <= IMG_ADJ.zMin;
-        bar.querySelector('[data-a="in"]').disabled = (a.z || 1) >= IMG_ADJ.zMax;
-        bar.querySelector('[data-a="reset"]').disabled = !(t && t.get());
-        /* 칸에 딱 맞아 넘치는 데가 없으면 끌어도 안 움직인다 — 이유를 알려 준다 */
-        const hint =
-          s.b.ox < 1 && s.b.oy < 1
-            ? "[+] [−] 로 크기를 바꾸면 옮길 수 있어요"
-            : s.b.ox < 1
-              ? "끌어서 위아래로 이동"
-              : s.b.oy < 1
-                ? "끌어서 좌우로 이동"
-                : "끌어서 이동 · Shift 일자로";
-        document.getElementById("imgAdjHint").textContent = hint;
+        bar.hidden = false;
+        const n = IMG_SEL.length;
+        const zs = IMG_SEL.map((s) => (imgAdjGet(s) || {}).z || 1);
+        const same = zs.every((z) => z === zs[0]);
+        document.getElementById("imgAdjTitle").textContent = n > 1 ? `사진 ${n}장` : "사진";
+        document.getElementById("imgAdjVal").textContent = same ? Math.round(zs[0] * 100) + "%" : "여러 값";
+        bar.querySelector('[data-a="out"]').disabled = zs.every((z) => z <= IMG_ADJ.zMin);
+        bar.querySelector('[data-a="in"]').disabled = zs.every((z) => z >= IMG_ADJ.zMax);
+        bar.querySelector('[data-a="reset"]').disabled = !IMG_SEL.some((s) => imgAdjGet(s));
+        /* 칸에 딱 맞아 움직일 데가 없으면 끌어도 안 움직인다 — 이유를 알려 준다 */
+        const b0 = shown[0].b;
+        document.getElementById("imgAdjHint").textContent =
+          n > 1
+            ? "끌면 같이 이동 · Shift+누르기로 더하기/빼기"
+            : b0.ox < 1 && b0.oy < 1
+              ? "[+] [−] 로 크기를 바꾸면 옮길 수 있어요"
+              : b0.ox < 1
+                ? "끌어서 위아래로 이동"
+                : b0.oy < 1
+                  ? "끌어서 좌우로 이동"
+                  : "끌어서 이동 · Shift 일자로 / 여러 장 선택";
+        /* 막대는 선택 전체의 왼쪽 위에 */
+        const left = Math.min(...shown.map((o) => o.x)),
+          top = Math.min(...shown.map((o) => o.y));
         const bw = bar.offsetWidth || 220,
           bh = bar.offsetHeight || 34;
-        let bx = Math.min(Math.max(cx1, 8), window.innerWidth - bw - 8);
-        let by = cy1 - bh - 6;
-        if (by < sr.top) by = Math.min(cy1 + 6, window.innerHeight - bh - 8); // 위에 자리가 없으면 안쪽 위
+        const bx = Math.min(Math.max(left, 8), window.innerWidth - bw - 8);
+        let by = top - bh - 6;
+        if (by < sr.top) by = Math.min(top + 6, window.innerHeight - bh - 8); // 위에 자리가 없으면 안쪽 위
         bar.style.left = bx + "px";
         bar.style.top = by + "px";
       }
@@ -263,7 +284,7 @@
           const center = document.querySelector("main.center");
           if (!center) return;
           const loop = () => {
-            if (IMG_SEL) imgOverlaySync();
+            if (IMG_SEL.length) imgOverlaySync();
             requestAnimationFrame(loop);
           };
           requestAnimationFrame(loop);
@@ -274,12 +295,22 @@
             const w = imgCanvasWhere(c);
             const hit = w && imgHitAt(c, e);
             if (!hit) return imgDeselect();
-            IMG_SEL = { where: w.where, idx: w.idx, key: hit.box.key, n: hit.n };
-            const t = imgSelTarget();
-            const a = (t && t.get()) || { x: 0, y: 0, z: 1 };
+            const me = { where: w.where, idx: w.idx, key: hit.box.key, n: hit.n };
+            const at = imgSelHas(w, hit);
+            const sameCanvas =
+              IMG_SEL.length && IMG_SEL[0].where === w.where && IMG_SEL[0].idx === w.idx;
+            /* 누른 것이 이미 선택돼 있으면 그대로 둔다(여러 장을 같이 끌 수 있게).
+               끌지 않고 떼면 그때 정리한다: Shift → 빼기 · 그냥 → 그것만 남기기 */
+            let pending = null;
+            if (at >= 0) pending = e.shiftKey ? "remove" : IMG_SEL.length > 1 ? "only" : null;
+            else if (e.shiftKey && sameCanvas) IMG_SEL.push(me);
+            else IMG_SEL = [me]; // 다른 캔버스의 것은 같이 못 고른다 → 새로 고른다
             IMG_DRAG = {
-              sx: e.clientX, sy: e.clientY, k: hit.k,
-              ax: a.x || 0, ay: a.y || 0, moved: false,
+              sx: e.clientX, sy: e.clientY, k: hit.k, moved: false, pending, me,
+              from: IMG_SEL.map((s) => {
+                const a = imgAdjGet(s) || {};
+                return { x: a.x || 0, y: a.y || 0 };
+              }),
             };
             e.preventDefault();
             imgOverlaySync();
@@ -295,43 +326,56 @@
             let dx = (e.clientX - IMG_DRAG.sx) * IMG_DRAG.k,
               dy = (e.clientY - IMG_DRAG.sy) * IMG_DRAG.k;
             if (!IMG_DRAG.moved && Math.hypot(dx, dy) < 3) return;
+            IMG_DRAG.moved = true;
             /* Shift — 가로나 세로 한 방향으로만 (요청 2026-12-08, 피그마와 같다).
                끌기 시작한 자리에서 더 많이 움직인 쪽을 따른다. 끄는 도중에 눌렀다 떼도 된다. */
             if (e.shiftKey) {
               if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
               else dx = 0;
             }
-            IMG_DRAG.moved = true;
-            const s = imgSelBox();
-            if (!s) return;
-            /* 넘치는 길이의 절반이 한쪽 끝까지의 거리다 */
-            imgSetAdj({
-              x: s.b.ox > 0 ? IMG_DRAG.ax + (2 * dx) / s.b.ox : 0,
-              y: s.b.oy > 0 ? IMG_DRAG.ay + (2 * dy) / s.b.oy : 0,
+            /* 장마다 움직일 수 있는 길이(ox, oy)가 다르다 → 같은 픽셀만큼 옮기도록 장마다 환산한다.
+               그 길이의 절반이 한쪽 끝까지의 거리다. */
+            IMG_SEL.forEach((s, i) => {
+              const bx = imgSelBox(s),
+                f = IMG_DRAG.from[i];
+              if (!bx || !f) return;
+              imgAdjPut(s, {
+                x: bx.b.ox > 0 ? f.x + (2 * dx) / bx.b.ox : 0,
+                y: bx.b.oy > 0 ? f.y + (2 * dy) / bx.b.oy : 0,
+              });
             });
+            draw();
           });
-          window.addEventListener("pointerup", () => (IMG_DRAG = null));
+          window.addEventListener("pointerup", () => {
+            const d = IMG_DRAG;
+            IMG_DRAG = null;
+            if (!d || d.moved || !d.pending) return;
+            const same = (s) =>
+              s.where === d.me.where && s.idx === d.me.idx && s.key === d.me.key && s.n === d.me.n;
+            IMG_SEL = d.pending === "remove" ? IMG_SEL.filter((s) => !same(s)) : IMG_SEL.filter(same);
+            imgOverlaySync();
+          });
           window.addEventListener("keydown", (e) => {
-            if (e.key === "Escape" && IMG_SEL) imgDeselect();
+            if (e.key === "Escape" && IMG_SEL.length) imgDeselect();
           });
-          /* 선택한 사진 위에서 휠 = 크기. (Ctrl+휠은 32-zoom 의 미리보기 배율) */
+          /* 선택한 사진 위에서 휠 = 크기(선택한 것 전부). Ctrl+휠은 32-zoom 의 미리보기 배율 */
           center.addEventListener(
             "wheel",
             (e) => {
-              if (!IMG_SEL || e.ctrlKey || e.metaKey) return;
+              if (!IMG_SEL.length || e.ctrlKey || e.metaKey) return;
               const c = e.target.closest && e.target.closest("canvas");
-              const hit = c && c === imgSelCanvas() && imgHitAt(c, e);
-              if (!hit || hit.box.key !== IMG_SEL.key) return;
+              const w = c && c === imgSelCanvas() && imgCanvasWhere(c);
+              const hit = w && imgHitAt(c, e);
+              if (!hit || imgSelHas(w, hit) < 0) return;
               e.preventDefault();
-              const t = imgSelTarget();
-              const z = ((t && t.get()) || {}).z || 1;
-              imgSetAdj({ z: z + (e.deltaY < 0 ? IMG_ADJ.zStep : -IMG_ADJ.zStep) });
+              const step = e.deltaY < 0 ? IMG_ADJ.zStep : -IMG_ADJ.zStep;
+              imgSetAll((s) => ({ z: ((imgAdjGet(s) || {}).z || 1) + step }));
             },
             { passive: false },
           );
           /* 미리보기 밖(패널 등)을 누르면 선택 해제 */
           document.addEventListener("pointerdown", (e) => {
-            if (!IMG_SEL) return;
+            if (!IMG_SEL.length) return;
             if (e.target.closest && (e.target.closest("main.center") || e.target.closest("#imgAdjBar"))) return;
             imgDeselect();
           });

@@ -284,7 +284,7 @@
       }
 
       /* ── 사진 위치·크기 조정 (35-image-adjust) ── */
-      #imgAdjBox {
+      .imgAdjBox {
         position: fixed;
         z-index: 40;
         pointer-events: none;
@@ -337,7 +337,7 @@
         cursor: not-allowed;
       }
       #imgAdjBar[hidden],
-      #imgAdjBox[hidden] {
+      .imgAdjBox[hidden] {
         display: none;
       }
       #imgAdjBar .h {
