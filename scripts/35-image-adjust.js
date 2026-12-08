@@ -21,6 +21,10 @@
             상세·썸네일·피드도 같은 값이다. 제품군을 옮기거나 시트를 다시 불러와도 남는다.
             값은 "칸과 사진의 길이 차이에 대한 비율"이라 칸 크기가 달라도 같은 자리가 나온다.
             시트·생성 이력에는 저장하지 않는다 — 새로고침하면 풀린다.
+            예외: 상세 이벤트의 경품은 수량만큼 같은 사진을 여러 장 겹쳐 그린다 → 장마다 따로
+            기억한다(주소 뒤에 "#g0"·"#g1"…). 한 장을 고쳐도 나머지는 그대로다.
+            이 경품들은 칸에 묶이지 않고 경품 자리(정사각) 안에서 자유롭게 옮긴다 —
+            100% 에서도 바로 끌린다. 경품 자리 밖으로 나간 부분은 잘린다.
    ⚠ 100% 에서는 사진이 칸을 한 방향으로만 넘친다(위아래 또는 좌우) → 그 방향으로만 움직인다.
      칸에 딱 맞는 사진(가격 카드)은 100% 에서 안 움직인다 → 키우거나 줄인 뒤 옮긴다.
    ⚠ 사진을 자르지 않고 통째로 놓는 자리(drawRatioFit — 사이즈 안내 · 컬러 안내 누끼,
@@ -44,19 +48,38 @@
       function imgAdjMap() {
         return state.imgAdj || (state.imgAdj = {});
       }
-      function imgAdjOf(img) {
-        return imgAdjMap()[imgAdjKey(img)] || null;
+      function imgAdjOf(img, slot) {
+        return imgAdjMap()[imgAdjKey(img) + (slot ? "#" + slot : "")] || null;
       }
       /* 기본 크기(dw,dh)로 칸(x,y,w,h)을 채우는 그림을 조정값대로 그린다.
          자르기(clip)는 부르는 쪽이 이미 해 둔 상태다. */
-      function imgAdjDraw(ctx, img, x, y, w, h, dw, dh) {
-        const a = imgAdjOf(img) || { x: 0, y: 0, z: 1 };
+      function imgAdjDraw(ctx, img, x, y, w, h, dw, dh, slot, free) {
+        const a = imgAdjOf(img, slot) || { x: 0, y: 0, z: 1 };
         const z = a.z || 1;
         const W2 = dw * z,
           H2 = dh * z;
         /* 칸과 사진의 길이 차이 — 사진이 크면 넘치는 만큼, 작으면 남는 만큼 움직일 수 있다 */
         const ox = Math.abs(W2 - w),
           oy = Math.abs(H2 - h);
+        const key = imgAdjKey(img) + (slot ? "#" + slot : "");
+        if (free) {
+          /* 자유 이동 — 칸에 묶이지 않는다. 한쪽으로 칸 크기만큼(±w, ±h)까지.
+             누르는 자리·테두리도 칸이 아니라 "지금 사진이 있는 자리"다. */
+          /* 칸 모양(w×h)으로 잘린 사진 한 장을 통째로 옮기고 키운다 —
+             가로로 긴 사진이 제 칸 밖으로 삐져나오지 않게(기본 배치에서 전과 같게). */
+          const tw = w * z,
+            th = h * z;
+          const tx = x - (tw - w) / 2 + (a.x || 0) * w,
+            ty = y - (th - h) / 2 + (a.y || 0) * h;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(tx, ty, tw, th);
+          ctx.clip();
+          ctx.drawImage(img, tx - (W2 - tw) / 2, ty - (H2 - th) / 2, W2, H2);
+          ctx.restore();
+          imgHitAdd(ctx, key, tx, ty, tw, th, 2 * w, 2 * h);
+          return;
+        }
         ctx.drawImage(
           img,
           x - (W2 - w) / 2 + ((a.x || 0) * ox) / 2,
@@ -64,7 +87,7 @@
           W2,
           H2,
         );
-        imgHitAdd(ctx, imgAdjKey(img), x, y, w, h, ox, oy);
+        imgHitAdd(ctx, key, x, y, w, h, ox, oy);
       }
       /* 그려진 자리를 기억한다 — 한 번의 그리기(같은 작업) 안에서만 쌓고, 다음 그리기에 비운다 */
       function imgHitAdd(ctx, key, x, y, w, h, ox, oy) {

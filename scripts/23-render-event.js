@@ -363,10 +363,17 @@
         /* 앞에서 뒤로 그린다 → 배열 마지막(오른쪽 아래)이 맨 위.
            칸을 꽉 채운다(cover) — 피드와 같은 규칙. 상세 칸은 정사각이라
            정사각 사진은 안 잘리고, 가로로 긴 사진만 좌우가 잘린다. */
-        for (const p of evGiftLayout(ev.qty, D)) {
+        /* 장마다 이름(g0·g1…)을 붙인다 — 사진 조정이 한 장씩 따로 된다 (요청 2026-12-08).
+           안 붙이면 같은 사진이라 전부 같이 움직인다. */
+        const lay = evGiftLayout(ev.qty, D);
+        lay.forEach((p, gi) => {
           const dx = x + p.x, dy = y + p.y, s = p.s;
-          clipRect(ctx, dx, dy, s, s, () => cover(ctx, im, dx, dy, s, s));
-        }
+          /* 여러 장일 때는 제 칸(s×s)이 아니라 경품 자리 전체(D×D)로 자른다 →
+             한 장씩 자리 안 어디로든 옮길 수 있다. 한 장일 때는 전과 같다. */
+          if (lay.length > 1)
+            clipRect(ctx, x, y, D, D, () => cover(ctx, im, dx, dy, s, s, "g" + gi, true));
+          else clipRect(ctx, dx, dy, s, s, () => cover(ctx, im, dx, dy, s, s));
+        });
       }
       function evDrawCard(ctx, ev, x, top, th, S, m) {
         const C = EV.card;

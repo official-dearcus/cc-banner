@@ -83,7 +83,10 @@
         ctx.fillText("DEAR.CUS", x, cy);
         ctx.restore();
       }
-      function cover(ctx, img, x, y, w, h) {
+      /* slot: 같은 사진을 한 화면에 여러 번 그릴 때 자리마다 붙이는 이름(이벤트 경품 "g0"·"g1"…).
+         주면 사진 조정(35-image-adjust)이 자리마다 따로 기억된다. 안 주면 사진 하나에 값 하나. */
+      /* free: true 면 칸 밖으로도 옮길 수 있다(자르기는 부르는 쪽이 넓게 잡는다) — 겹쳐 놓는 경품용. */
+      function cover(ctx, img, x, y, w, h, slot, free) {
         const ir = img.width / img.height,
           r = w / h;
         let dw, dh, dx, dy;
@@ -101,7 +104,7 @@
         /* 손으로 고친 값이 있으면 그 값대로 (35-image-adjust). 없으면 전과 같은 자리다.
            히어로처럼 "고칠 수 있는 사진"은 그려진 자리도 여기서 기억된다. */
         if (typeof imgAdjDraw === "function")
-          return imgAdjDraw(ctx, img, x, y, w, h, dw, dh);
+          return imgAdjDraw(ctx, img, x, y, w, h, dw, dh, slot, free);
         ctx.drawImage(img, dx, dy, dw, dh);
       }
       /* 제품 썸네일 전용 — 시트 이미지 표준 규격(960×1020) 비율로 항상 동일한 크기로 그린다.
