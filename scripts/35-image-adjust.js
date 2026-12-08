@@ -11,7 +11,7 @@
             · 이벤트 사진 (상세 이벤트 섹션의 경품 · 피드 이벤트 장 · 써볼래요)   ← 2026-12-08 추가
             · 03 갤러리 사진
    어떻게   사진을 누르면 선택된다(보라 테두리 + 작은 막대).
-            · 끌기        위치 이동
+            · 끌기        위치 이동 (Shift 를 누른 채 끌면 가로나 세로 한 방향으로만)
             · [−] [+]     크기 50~300% (선택한 채로 사진 위에서 휠을 굴려도 된다)
                           100% 아래로 줄이면 칸에 빈 자리가 생긴다 — 칸의 바탕색이 보인다.
             · [원래대로]  기본 배치로
@@ -247,7 +247,7 @@
               ? "끌어서 위아래로 이동"
               : s.b.oy < 1
                 ? "끌어서 좌우로 이동"
-                : "끌어서 이동";
+                : "끌어서 이동 · Shift 일자로";
         document.getElementById("imgAdjHint").textContent = hint;
         const bw = bar.offsetWidth || 220,
           bh = bar.offsetHeight || 34;
@@ -292,9 +292,15 @@
                 c.style.cursor = imgHitAt(c, e) ? "grab" : "";
               return;
             }
-            const dx = (e.clientX - IMG_DRAG.sx) * IMG_DRAG.k,
+            let dx = (e.clientX - IMG_DRAG.sx) * IMG_DRAG.k,
               dy = (e.clientY - IMG_DRAG.sy) * IMG_DRAG.k;
             if (!IMG_DRAG.moved && Math.hypot(dx, dy) < 3) return;
+            /* Shift — 가로나 세로 한 방향으로만 (요청 2026-12-08, 피그마와 같다).
+               끌기 시작한 자리에서 더 많이 움직인 쪽을 따른다. 끄는 도중에 눌렀다 떼도 된다. */
+            if (e.shiftKey) {
+              if (Math.abs(dx) >= Math.abs(dy)) dy = 0;
+              else dx = 0;
+            }
             IMG_DRAG.moved = true;
             const s = imgSelBox();
             if (!s) return;
