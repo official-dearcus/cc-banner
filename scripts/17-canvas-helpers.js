@@ -100,7 +100,7 @@
         }
         /* 손으로 고친 값이 있으면 그 값대로 (35-image-adjust). 없으면 전과 같은 자리다.
            히어로처럼 "고칠 수 있는 사진"은 그려진 자리도 여기서 기억된다. */
-        if (typeof imgAdjTarget === "function" && imgAdjTarget(img))
+        if (typeof imgAdjDraw === "function")
           return imgAdjDraw(ctx, img, x, y, w, h, dw, dh);
         ctx.drawImage(img, dx, dy, dw, dh);
       }
@@ -136,7 +136,7 @@
         ctx.rect(bx, by, bw, bh);
         ctx.clip();
         /* 손으로 고친 값이 있으면 그 값대로 (35-image-adjust). 없으면 전과 같은 자리다. */
-        if (typeof imgAdjTarget === "function" && imgAdjTarget(img))
+        if (typeof imgAdjDraw === "function")
           imgAdjDraw(ctx, img, bx, by, bw, bh, dw, dh);
         else ctx.drawImage(img, bx + (bw - dw) / 2, by + (bh - dh) / 2, dw, dh);
         ctx.restore();

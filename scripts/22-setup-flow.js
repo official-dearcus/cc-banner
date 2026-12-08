@@ -98,7 +98,6 @@ const SLOT_FIELDS = [
   "heroUrl",
   "heroUpload",
   "heroTainted",
-  "heroAdj", // 히어로 사진 위치·크기 조정 (35-image-adjust)
 ];
 function slotSnap() {
   const o = {};
