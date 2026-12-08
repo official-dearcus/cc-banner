@@ -641,7 +641,7 @@
           ctx.fillStyle = "#f2f2f2";
           ctx.fillRect(px, py, G.cw, G.ch);
           const im = imgs[i];
-          if (im) clipRect(ctx, px, py, G.cw, G.ch, () => cover(ctx, im, px, py, G.cw, G.ch));
+          if (im) clipRect(ctx, px, py, G.cw, G.ch, () => cover(ctx, im, px, py, G.cw, G.ch, "c" + i));
         });
       }
 
@@ -1517,7 +1517,7 @@
           ctx.fillStyle = "#f4f2ee";
           ctx.fillRect(px, py, G.cw, G.ch);
           const im = imgs[i];
-          if (im) clipRect(ctx, px, py, G.cw, G.ch, () => cover(ctx, im, px, py, G.cw, G.ch));
+          if (im) clipRect(ctx, px, py, G.cw, G.ch, () => cover(ctx, im, px, py, G.cw, G.ch, "c" + i));
         });
       }
       /* 히어로 + 타이틀 — 템플릿별 (01 사진 / 02 그라데이션 / 03 그리드) */

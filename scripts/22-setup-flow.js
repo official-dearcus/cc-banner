@@ -98,7 +98,8 @@ const SLOT_FIELDS = [
   "heroUrl",
   "heroUpload",
   "heroTainted",
-  "gridUp", // 03 그리드 4컷 중 직접 올린 사진 (36-grid-upload)
+  "gridUp", // 03 그리드 4컷 중 바꾼 사진 (36-grid-upload)
+  "gridUpSrc",
 ];
 function slotSnap() {
   const o = {};

@@ -409,3 +409,102 @@
         opacity: 0.45;
         cursor: not-allowed;
       }
+      .gcell.picking .gthumb {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px var(--accent);
+      }
+      .gchooser {
+        margin-top: 10px;
+        padding: 10px;
+        border: 1px solid var(--accent);
+        border-radius: 10px;
+        background: var(--accent-weak);
+      }
+      .gchead {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--ink);
+        margin-bottom: 8px;
+      }
+      .gchead button {
+        margin-left: auto;
+        font: inherit;
+        background: none;
+        border: 0;
+        color: var(--ink-soft);
+        cursor: pointer;
+      }
+      .gchooser > .btn {
+        width: 100%;
+        padding: 8px;
+        background: #fff;
+      }
+      .gcsub {
+        margin: 12px 0 6px;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--ink-soft);
+      }
+      .gchips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 8px;
+      }
+      .gchip {
+        font: inherit;
+        font-size: 11px;
+        padding: 4px 9px;
+        color: var(--ink-soft);
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        cursor: pointer;
+      }
+      .gchip.on {
+        color: #fff;
+        background: var(--accent);
+        border-color: var(--accent);
+      }
+      .gphotos {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+      .gphoto {
+        padding: 0;
+        font: inherit;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 7px;
+        overflow: hidden;
+        cursor: pointer;
+        text-align: left;
+      }
+      .gphoto:hover {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .gphoto img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        background: #f2f2f2;
+      }
+      .gphoto img.bad {
+        opacity: 0.25;
+      }
+      .gphoto span {
+        display: block;
+        padding: 3px 6px;
+        font-size: 10px;
+        color: var(--ink-soft);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
