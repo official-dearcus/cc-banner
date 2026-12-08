@@ -81,6 +81,7 @@
     <script defer src="scripts/33-apply-all.js"></script>
     <script defer src="scripts/34-color-chip.js"></script>
     <script defer src="scripts/35-image-adjust.js"></script>
+    <script defer src="scripts/36-grid-upload.js"></script>
   </head>
   <body>
     <!-- ============================================================
@@ -307,6 +308,13 @@
           </div>
           <input type="file" id="heroFile" accept="image/*" hidden />
           <div class="hint" id="imgHint"></div>
+        </div>
+
+        <!-- 템플릿 03 그리드 사진 4컷 — 칸마다 직접 올리기 (36-grid-upload.js). 03 일 때만 보인다 -->
+        <div class="block" data-nav="tpl" id="gridBlock" hidden>
+          <label class="h"><span class="num">·</span> 그리드 사진 (4컷)</label>
+          <div id="gridPick"></div>
+          <input type="file" id="gridFile" accept="image/*" hidden />
         </div>
 
         <div class="block" data-nav="data" id="evBlock">

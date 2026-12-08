@@ -130,8 +130,11 @@
         if (!g) return [];
         return (g.gridByTpl && g.gridByTpl[state.tpl]) || [];
       }
+      /* 칸마다: 직접 올린 사진(36-grid-upload · state.gridUp) → 시트 사진 */
       function nvGridImgs() {
-        return nvGridUrls().map((u) => GRID_IMG[u] || null);
+        const base = nvGridUrls().map((u) => GRID_IMG[u] || null);
+        const up = state.gridUp || [];
+        return [0, 1, 2, 3].map((i) => up[i] || base[i] || null);
       }
       function nvSizeInfoImg() {
         const u = nvSizeInfoUrl();

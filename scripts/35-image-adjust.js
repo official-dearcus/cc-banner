@@ -46,7 +46,10 @@
       let IMG_KEY_N = 0;
       function imgAdjKey(img) {
         if (!img) return "";
-        return img.src || img.__adjKey || (img.__adjKey = "obj:" + ++IMG_KEY_N);
+        /* 직접 올린 사진은 주소가 data: 로 시작하는 아주 긴 글자다 → 번호를 쓴다 */
+        if (img.__adjKey) return img.__adjKey;
+        if (img.src && img.src.slice(0, 5) !== "data:") return img.src;
+        return (img.__adjKey = "obj:" + ++IMG_KEY_N);
       }
       function imgAdjMap() {
         return state.imgAdj || (state.imgAdj = {});

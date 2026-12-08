@@ -344,3 +344,68 @@
         padding: 0 8px 0 4px;
         color: var(--ink-soft);
       }
+
+      /* ── 템플릿 03 그리드 사진 올리기 (36-grid-upload) ── */
+      .gridpick {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .gcell {
+        position: relative;
+      }
+      .gthumb {
+        display: block;
+        width: 100%;
+        padding: 0;
+        font: inherit;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        overflow: hidden;
+        cursor: pointer;
+        text-align: left;
+      }
+      .gthumb:hover {
+        border-color: var(--accent);
+      }
+      .gcell.up .gthumb {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px var(--accent);
+      }
+      .gthumb canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .gthumb .gname {
+        display: block;
+        padding: 6px 8px;
+        font-size: 11px;
+        color: var(--ink-soft);
+      }
+      .gcell.up .gname {
+        color: var(--accent);
+        font-weight: 600;
+      }
+      .gback {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        font: inherit;
+        font-size: 11px;
+        padding: 3px 7px;
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .gback:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      #gridResetAll:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
